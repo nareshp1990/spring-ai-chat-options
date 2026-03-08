@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: spring-ai-chat-options
+  ai:
+    openai:
+      base-url: http://localhost:12434/engines/llama.cpp
+      api-key: docker-model-runner
+      chat:
+        options:
+          model: ai/llama3.2:latest
+          temperature: 0.7
+
+server:
+  port: 8085
+
+logging:
+  level:
+    org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor: DEBUG
