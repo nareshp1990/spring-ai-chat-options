@@ -6,14 +6,14 @@ A practical Spring Boot application demonstrating all key **LLM (Large Language 
 
 ## Concepts Covered
 
-| Setting | What It Controls |
-|---|---|
-| **Temperature** | Randomness / creativity of output |
-| **Top P** | Diversity via nucleus sampling |
-| **Max Tokens** | Maximum response length |
-| **Stop Sequences** | Strings that halt generation |
-| **Frequency Penalty** | Penalizes repeated words (proportional to count) |
-| **Presence Penalty** | Penalizes any previously-used token (flat penalty) |
+| Setting | What It Controls | Range | Default |
+|---|---|---|---|
+| **Temperature** | Randomness / creativity of output | `0.0` – `2.0` | `1.0` |
+| **Top P** | Diversity via nucleus sampling | `0.0` – `1.0` | `1.0` |
+| **Max Tokens** | Maximum response length | `1` – model context limit | model default |
+| **Stop Sequences** | Strings that halt generation | up to 4 strings | none |
+| **Frequency Penalty** | Penalizes repeated words (proportional to count) | `-2.0` – `2.0` | `0.0` |
+| **Presence Penalty** | Penalizes any previously-used token (flat penalty) | `-2.0` – `2.0` | `0.0` |
 
 ---
 
@@ -122,8 +122,16 @@ All endpoints accept a `prompt` query parameter (with sensible defaults). Each r
 
 **Concept:** Controls how random/creative the model is.
 
+| Property | Value |
+|---|---|
+| **Range** | `0.0` – `2.0` |
+| **Default** | `1.0` |
+| **Recommended** | `0.0–0.3` for facts/code · `0.7–1.0` for balanced · `1.0–2.0` for creative |
+
 - `0.0` → deterministic, always picks the most likely token
+- `0.7` → balanced, good general-purpose default
 - `1.0+` → creative, explores less likely tokens
+- `2.0` → very random, may produce incoherent output
 - **Rule:** Use low temperature for facts/code; high temperature for creativity
 
 **Endpoints:**
@@ -154,8 +162,16 @@ GET /temperature/compare?prompt=Write a short poem about the ocean.
 
 **Concept:** Selects the smallest set of tokens whose cumulative probability ≥ topP.
 
-- `topP=0.1` → only consider the top 10% most likely tokens (focused)
-- `topP=0.95` → consider tokens covering 95% of probability mass (diverse)
+| Property | Value |
+|---|---|
+| **Range** | `0.0` – `1.0` |
+| **Default** | `1.0` (consider all tokens) |
+| **Recommended** | `0.1` for precise answers · `0.5` for balanced · `0.9–1.0` for diverse |
+
+- `0.1` → only the top 10% most probable tokens are considered (very focused)
+- `0.5` → tokens covering 50% of probability mass (moderate diversity)
+- `0.9` → tokens covering 90% of probability mass (diverse)
+- `1.0` → all tokens considered (no nucleus filtering)
 - **Rule:** Only adjust Top P **or** Temperature, not both simultaneously
 
 **Endpoints:**
@@ -174,6 +190,15 @@ GET /top-p/compare?prompt=Explain quantum computing in simple terms.
 ### 3. Max Tokens (Max Length)
 
 **Concept:** Hard limit on the number of tokens generated.
+
+| Property | Value |
+|---|---|
+| **Range** | `1` – model's context window limit |
+| **Default** | Model-dependent (often `4096` or unlimited) |
+| **Context window** | `llama3.2` supports up to `128,000` tokens |
+| **Recommended** | `50–100` for short answers · `256–512` for paragraphs · `1024+` for long content |
+
+> **Note:** 1 token ≈ 0.75 words in English. "Hello, how are you?" ≈ 5 tokens.
 
 - Prevents overly long responses
 - Controls API cost
@@ -198,8 +223,16 @@ GET /max-tokens/compare?prompt=Explain the history of the internet.
 
 **Concept:** Specific strings that immediately halt token generation when encountered.
 
+| Property | Value |
+|---|---|
+| **Type** | List of strings |
+| **Max sequences** | Up to `4` stop strings per request |
+| **Max length** | Each string can be up to a few tokens long |
+| **Default** | None (generation runs until max tokens or natural end) |
+
 - Useful to **control output structure**: limit lists, stop after code blocks, end dialogs
 - Classic example: use `"11."` to allow a numbered list of exactly 10 items
+- The stop string itself is **not** included in the response
 
 **Endpoints:**
 
@@ -345,14 +378,14 @@ curl "http://localhost:8085/api/llm-settings/presence-penalty/compare"
 
 ## Key Takeaways
 
-| Setting | When to Use Low | When to Use High |
-|---|---|---|
-| Temperature | Factual Q&A, code, SQL | Creative writing, brainstorming |
-| Top P | Confident, single-answer responses | Diverse, exploratory responses |
-| Max Tokens | Short answers, previews | Full explanations, summaries |
-| Stop Sequences | Always use to control structured output | N/A |
-| Frequency Penalty | Allow natural repetition | Enforce vocabulary diversity |
-| Presence Penalty | Stay focused on one topic | Explore multiple different topics |
+| Setting | Range | Default | When to Use Low | When to Use High |
+|---|---|---|---|---|
+| Temperature | `0.0` – `2.0` | `1.0` | Factual Q&A, code, SQL | Creative writing, brainstorming |
+| Top P | `0.0` – `1.0` | `1.0` | Confident, single-answer responses | Diverse, exploratory responses |
+| Max Tokens | `1` – context limit | model default | Short answers, previews | Full explanations, summaries |
+| Stop Sequences | up to 4 strings | none | — | Always use to control structured output |
+| Frequency Penalty | `-2.0` – `2.0` | `0.0` | Allow natural repetition | Enforce vocabulary diversity |
+| Presence Penalty | `-2.0` – `2.0` | `0.0` | Stay focused on one topic | Explore multiple different topics |
 
 > Do NOT combine **Temperature + Top P** together, or **Frequency + Presence Penalty** together. Pick one from each pair.
 
